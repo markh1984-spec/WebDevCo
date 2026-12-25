@@ -68,7 +68,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .bit{position:absolute;left:50%;top:50%;font-size:24px;line-height:1;pointer-events:none;animation:pop 1.6s ease-out forwards}
 @keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 </style>
-<h2 tabindex="-1" id="msg" style="outline:0">Scratch here first</h2><p>Rub the gold off with your finger.</p>
+<h2 tabindex="-1" id="msg" style="outline:0">Merry Christmas!</h2><p>Rub the gold off with your finger.</p>
 <div id="first"></div>
 <h2>And there's more</h2><p>Four more to scratch.</p>
 <div id="v"></div>
@@ -88,7 +88,7 @@ const foil=()=>{const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRat
 c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);x.fillStyle=golds[0];x.fillRect(0,0,w,h);
 x.fillStyle=golds[1];x.textAlign='center';x.textBaseline='middle';x.font='26px serif';
 for(let a=0,n=0;a<h+30;a+=42,n++)for(let b=n%2*28;b<w+30;b+=56)x.fillText('\u2665\uFE0E',b,a);
-x.fillStyle='#43143f';x.font='700 32px "Playfair Display",Georgia,serif';x.fillText('Scratch here to',w/2,h/2-21);x.fillText('reveal your pressie',w/2,h/2+21);t.classList.add('on')};
+x.fillStyle='#43143f';x.font='700 32px "Playfair Display",Georgia,serif';if(big)x.fillText('Scratch here first!',w/2,h/2);else{x.fillText('Scratch here to',w/2,h/2-21);x.fillText('reveal your pressie',w/2,h/2+21)};t.classList.add('on')};
 const sizer=new ResizeObserver(foil);sizer.observe(c);document.fonts?.ready.then(foil);
 const reveal=()=>{if(done)return;done=true;c.classList.add('gone');
 if(!calm)for(let i=0;i<(big?44:26);i++){const e=document.createElement('i'),a=Math.random()*6.28,q=110+Math.random()*(big?190:110);e.className='bit';e.textContent='\u2665\uFE0E';
