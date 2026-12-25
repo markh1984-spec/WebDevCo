@@ -142,6 +142,10 @@ is that one file, so it can be copied to a laptop and opened offline in Chrome.
   kept in the browser's local storage, and copies of added music in IndexedDB,
   so the library is there next time without internet.
 
+- **Splitter** (`#splitSrc`, source in `split/`): turns ordinary songs into four
+  stems on the computer itself, using the MIT-licensed SCNet model. The first
+  split downloads 28 MB (Hugging Face and jsDelivr); after that it works offline.
+
 Stems are recognised by file name. A folder holding `drums`, `bass`, `vocals`
 and `other` loads as one track; anything else loads into a single stem slot.
 
