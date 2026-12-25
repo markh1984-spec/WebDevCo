@@ -74,12 +74,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 <div id="v"></div>
 <p class="sign" style="margin:48px 0 0">Love you, Mom. Mark x</p></div></main>
 <script>{
-const V=[["Lunch out, on me","You choose the place. I'm driving and I'm paying.","Scratch me too!"],
-["A day out together","Anywhere you fancy. You pick it, I'll plan it.","And me!"],
-["Afternoon tea for two","Somewhere posh. Scones, cakes and a glass of fizz.","Keep going!"],
-["A family photo shoot","All of us together, with the best one framed for you.","Last one!"]];
+const V=[["Lunch out, on me","You choose the place. I'm driving and I'm paying."],
+["A day out together","Anywhere you fancy. You pick it, I'll plan it."],
+["Afternoon tea for two","Somewhere posh. Scones, cakes and a glass of fizz."],
+["A family photo shoot","All of us together, with the best one framed for you."]];
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const make=(host,html,label,golds,big)=>{
+const make=(host,html,golds,big)=>{
 const t=document.createElement('div');t.className='stage'+(big?' big':'');
 t.innerHTML=`<div class="card"><div class="prize">${html}</div><canvas class="foil" aria-hidden="true"></canvas></div>`;
 host.append(t);
@@ -88,7 +88,7 @@ const foil=()=>{const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRat
 c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);x.fillStyle=golds[0];x.fillRect(0,0,w,h);
 x.fillStyle=golds[1];x.textAlign='center';x.textBaseline='middle';x.font='26px serif';
 for(let a=0,n=0;a<h+30;a+=42,n++)for(let b=n%2*28;b<w+30;b+=56)x.fillText('\u2665\uFE0E',b,a);
-x.fillStyle='#43143f';x.font='700 32px "Playfair Display",Georgia,serif';x.fillText(label,w/2,h/2);t.classList.add('on')};
+x.fillStyle='#43143f';x.font='700 32px "Playfair Display",Georgia,serif';x.fillText('Scratch here to',w/2,h/2-21);x.fillText('reveal your pressie',w/2,h/2+21);t.classList.add('on')};
 const sizer=new ResizeObserver(foil);sizer.observe(c);document.fonts?.ready.then(foil);
 const reveal=()=>{if(done)return;done=true;c.classList.add('gone');
 if(!calm)for(let i=0;i<(big?44:26);i++){const e=document.createElement('i'),a=Math.random()*6.28,q=110+Math.random()*(big?190:110);e.className='bit';e.textContent='\u2665\uFE0E';
@@ -101,8 +101,8 @@ last=p;if(hit.size>25)reveal()};
 c.onpointerdown=e=>{const k=c.getBoundingClientRect();last=[e.clientX-k.left,e.clientY-k.top];try{c.setPointerCapture(e.pointerId)}catch(_){}rub(e)};
 c.onpointermove=rub;c.onpointerup=c.onpointercancel=()=>last=null;
 for(const n of['touchstart','touchmove'])c.addEventListener(n,e=>{if(!done&&e.cancelable)e.preventDefault()},{passive:false})};
-make($('first'),"<b>£100</b><h3>at Image beauty salon</h3><span>Have whatever you fancy, Mom. You deserve a proper pamper. It's all on me. Mark x</span>",'Scratch me, Mom!',['#ffd166','#f2b93b'],true);
-V.forEach(([h,p,l],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,l,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b'],['#f58fb4','#e874a0']][i]));
+make($('first'),"<b>£100</b><h3>at Image beauty salon</h3><span>Have whatever you fancy, Mom. You deserve a proper pamper. It's all on me. Mark x</span>",['#ffd166','#f2b93b'],true);
+V.forEach(([h,p],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b'],['#f58fb4','#e874a0']][i]));
 $('gift').onclick=()=>{const first=$('inside').hidden;$('gift').classList.add('open');$('gift').setAttribute('aria-expanded',true);$('inside').hidden=false;$('hint').textContent='Scroll down to see what you got';
 setTimeout(()=>{$('inside').scrollIntoView({behavior:calm?'auto':'smooth'});$('msg').focus({preventScroll:true})},first&&!calm?1700:0)};
 if(!calm)for(let i=0;i<26;i++){const f=document.createElement('i'),s=3+Math.random()*6;f.className='flake';f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*16}s`;$('top').append(f)}
