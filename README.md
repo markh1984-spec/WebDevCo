@@ -129,6 +129,21 @@ this way: project name `rory-joscelyne`, Root Directory `sites/rory`.
 4. Optionally add a `/<name>` redirect and rewrite pair to `vercel.json`, so
    the site gets a clean URL too.
 
+## Stem Decks
+
+`sites/stem-decks/index.html` is a two-deck DJ app that plays stems (drums,
+bass, music, vocals) in the browser. It isn't listed on the hub. The whole app
+is that one file, so it can be copied to a laptop and opened offline in Chrome.
+
+- **Engine** (`#engineSrc`): an AudioWorklet that plays both decks from one beat
+  clock, with time-stretching, loops, and bar-snapped launches and stem mutes.
+- **Worker** (`#workerSrc`): tempo detection, waveforms and the two demo tracks.
+- Audio files never leave the computer. Grids, cue points and MIDI mappings are
+  kept in the browser's local storage.
+
+Stems are recognised by file name. A folder holding `drums`, `bass`, `vocals`
+and `other` loads as one track; anything else loads into a single stem slot.
+
 ## Rory's photography site
 
 `sites/rory/` is a portfolio for Rory Joscelyne of Cyberpunk Studios. Unlike
