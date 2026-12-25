@@ -53,12 +53,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .note h2,.w>h2{font-size:36px;margin-bottom:16px;text-align:center}
 .sign{font:700 28px "Playfair Display",Georgia,serif}
 .w>p{text-align:center;margin:0 0 28px}
-#v{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:26px 22px}
+#v{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:26px 22px}
 </style>
 <main id="inside" hidden><div class="w">
 <div class="note"><h2 tabindex="-1" id="msg">This one's for you</h2>
 <p>Thank you for everything you do for us. You're always looking after everybody else, so this year your present is a bit of time that's all about you.</p>
-<p>There are three scratch cards below. Start with the big one.</p>
+<p>There are five scratch cards below. Start with the big one.</p>
 <p class="sign">Love you, Mom. Mark x</p></div>
 <style>
 .stage{position:relative}
@@ -76,11 +76,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 </style>
 <h2>Scratch here first</h2><p>Rub the gold off with your finger.</p>
 <div id="first"></div>
-<h2>And there's more</h2><p>Two more to scratch.</p>
+<h2>And there's more</h2><p>Four more to scratch.</p>
 <div id="v"></div></div></main>
 <script>{
 const V=[["Lunch out, on me","You choose the place. I'm driving and I'm paying.","Scratch me too!"],
-["A day out together","Anywhere you fancy. You pick it, I'll plan it.","And me!"]];
+["A day out together","Anywhere you fancy. You pick it, I'll plan it.","And me!"],
+["Afternoon tea for two","Somewhere posh. Scones, cakes and a glass of fizz.","Keep going!"],
+["A family photo shoot","All of us together, with the best one framed for you.","Last one!"]];
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const make=(host,html,label,golds,big)=>{
 const t=document.createElement('div');t.className='stage'+(big?' big':'');
@@ -104,7 +106,7 @@ last=p;if(hit.size>30)reveal()};
 c.onpointerdown=e=>{const k=c.getBoundingClientRect();last=[e.clientX-k.left,e.clientY-k.top];try{c.setPointerCapture(e.pointerId)}catch(_){}rub(e)};
 c.onpointermove=rub;c.onpointerup=c.onpointercancel=()=>last=null;btn.onclick=reveal};
 make($('first'),"<b>£100</b><h3>at Image beauty salon</h3><span>Have whatever you fancy, Mom. You deserve a proper pamper. It's all on me. Mark x</span>",'Scratch me, Mom!',['#ffd166','#f2b93b'],true);
-V.forEach(([h,p,l],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,l,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b']][i]));
+V.forEach(([h,p,l],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,l,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b'],['#f58fb4','#e874a0']][i]));
 $('gift').onclick=()=>{const first=$('inside').hidden;$('gift').classList.add('open');$('gift').setAttribute('aria-expanded',true);$('inside').hidden=false;$('hint').textContent='Scroll down to see what you got';
 setTimeout(()=>{$('inside').scrollIntoView({behavior:calm?'auto':'smooth'});$('msg').focus({preventScroll:true})},first&&!calm?1700:0)};
 if(!calm)for(let i=0;i<26;i++){const f=document.createElement('i'),s=3+Math.random()*6;f.className='flake';f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*16}s`;$('top').append(f)}
