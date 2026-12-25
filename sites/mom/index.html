@@ -75,8 +75,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 #first{margin-bottom:44px}
 .redeem{position:absolute;left:0;right:0;bottom:20px;height:48px;display:flex;gap:10px;justify-content:center;align-items:center;visibility:hidden;pointer-events:none}
 .on .redeem{visibility:visible}.redeem.show{z-index:2}.redeem.show>*{pointer-events:auto}
-.redeem button,.redeem a{border:0;border-radius:99px;background:#a62f62;color:#fff;font:700 18px Nunito,system-ui,sans-serif;padding:0 26px;height:48px;display:flex;align-items:center;text-decoration:none;white-space:nowrap}
-.redeem a{padding:0 18px;font-size:17px}.redeem a+a{background:#75327f}
+.redeem a{border:0;border-radius:99px;background:#a62f62;color:#fff;font:700 18px Nunito,system-ui,sans-serif;padding:0 26px;height:48px;display:flex;align-items:center;text-decoration:none;white-space:nowrap}
 .bit{position:absolute;left:50%;top:50%;font-size:24px;line-height:1;pointer-events:none;animation:pop 1.6s ease-out forwards}
 @keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 </style>
@@ -90,14 +89,14 @@ const V=[["Lunch out, on me","You choose the place. I'm driving and I'm paying."
 ["Afternoon tea at The Ros","(or somewhere else if you like)<br>Scones, cakes and a glass of fizz."],
 ["A family photo shoot","All of us together, with the best one framed for you."]];
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-// Redeem opens a ready-written message to Mark; Mom presses send
+// Redeem opens WhatsApp with a ready-written message to Mark; Mom presses send
 const PHONE='447891159018';
 const make=(host,html,golds,big,name)=>{
 const t=document.createElement('div');t.className='stage'+(big?' big':'');
-t.innerHTML=`<div class="card"><div class="prize">${html}</div><div class="redeem"><button>Redeem</button></div><canvas class="foil" aria-hidden="true"></canvas></div>`;
+t.innerHTML=`<div class="card"><div class="prize">${html}</div><div class="redeem"><a target="_blank" rel="noopener">Redeem</a></div><canvas class="foil" aria-hidden="true"></canvas></div>`;
 host.append(t);
-const bar=t.querySelector('.redeem'),msg=encodeURIComponent(`Hi Mark, I'd like to redeem my Christmas pressie: ${name} x`);
-bar.firstChild.onclick=()=>{bar.innerHTML=`<a href="sms:+${PHONE}?&body=${msg}">Text Mark</a><a href="https://wa.me/${PHONE}?text=${msg}" target="_blank" rel="noopener">WhatsApp Mark</a>`;bar.firstChild.focus({preventScroll:true})};
+const bar=t.querySelector('.redeem'),msg=`Hi Mark! I'd like to redeem this gift please:\n\n*${name}* x`;
+bar.firstChild.href=`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`;
 const c=t.querySelector('canvas'),x=c.getContext('2d'),tiny=document.createElement('canvas'),y=tiny.getContext('2d',{willReadFrequently:true});let last=null,done=false,begun=false,W=1,H=1,moves=0;tiny.width=60;tiny.height=30;
 const foil=()=>{const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||begun)return;W=w;H=h;
 c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);x.fillStyle=golds[0];x.fillRect(0,0,w,h);
