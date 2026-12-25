@@ -120,7 +120,7 @@ c.onpointerdown=e=>{last=at(e);try{c.setPointerCapture(e.pointerId)}catch(_){}ru
 c.onpointermove=rub;c.onpointerup=c.onpointercancel=()=>{last=null;check()};
 for(const n of['touchstart','touchmove'])c.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false})};
 make($('first'),"<b>£100</b><h3>at Image beauty salon</h3>",['#ffd166','#f2b93b'],true,'£100 at Image beauty salon');
-V.forEach(([h,p],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b'],['#f58fb4','#e874a0']][i],false,h));
+V.forEach(([h,p],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b'],['#f58fb4','#e874a0']][i],false,h.replace('on me','on you')));
 $('gift').onclick=()=>{const first=$('inside').hidden;$('gift').classList.add('open');$('gift').setAttribute('aria-expanded',true);$('inside').hidden=false;$('hint').textContent='Scroll down to see what you got';
 setTimeout(()=>{$('inside').scrollIntoView({behavior:calm?'auto':'smooth'});$('msg').focus({preventScroll:true})},first&&!calm?1700:0)};
 if(!calm)for(let i=0;i<26;i++){const f=document.createElement('i'),s=3+Math.random()*6;f.className='flake';f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*16}s`;$('top').append(f)}
