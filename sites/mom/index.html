@@ -109,7 +109,7 @@ last=p;if(++moves%12==0)check()};
 c.onpointerdown=e=>{last=at(e);try{c.setPointerCapture(e.pointerId)}catch(_){}rub(e)};
 c.onpointermove=rub;c.onpointerup=c.onpointercancel=()=>{last=null;check()};
 for(const n of['touchstart','touchmove'])c.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false})};
-make($('first'),"<b>£100</b><h3>at Image beauty salon</h3><span>Have whatever you fancy, Mom. You deserve a proper pamper. It's all on me. Mark x</span>",['#ffd166','#f2b93b'],true);
+make($('first'),"<b>£100</b><h3>at Image beauty salon</h3>",['#ffd166','#f2b93b'],true);
 V.forEach(([h,p],i)=>make($('v'),`<h3>${h}</h3><span>${p}</span>`,[['#f58fb4','#e874a0'],['#d3a4dc','#c08bcb'],['#ffd166','#f2b93b'],['#f58fb4','#e874a0']][i]));
 $('gift').onclick=()=>{const first=$('inside').hidden;$('gift').classList.add('open');$('gift').setAttribute('aria-expanded',true);$('inside').hidden=false;$('hint').textContent='Scroll down to see what you got';
 setTimeout(()=>{$('inside').scrollIntoView({behavior:calm?'auto':'smooth'});$('msg').focus({preventScroll:true})},first&&!calm?1700:0)};
