@@ -139,7 +139,8 @@ is that one file, so it can be copied to a laptop and opened offline in Chrome.
   clock, with time-stretching, loops, and bar-snapped launches and stem mutes.
 - **Worker** (`#workerSrc`): tempo detection, waveforms and the two demo tracks.
 - Audio files never leave the computer. Grids, cue points and MIDI mappings are
-  kept in the browser's local storage.
+  kept in the browser's local storage, and copies of added music in IndexedDB,
+  so the library is there next time without internet.
 
 Stems are recognised by file name. A folder holding `drums`, `bass`, `vocals`
 and `other` loads as one track; anything else loads into a single stem slot.

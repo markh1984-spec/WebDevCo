@@ -77,7 +77,7 @@ input.v{writing-mode:vertical-lr;direction:rtl;width:22px;height:136px}
 #lib{flex:1;min-height:150px;display:flex;flex-direction:column}
 #lib .bar{padding:8px 14px;border-bottom:1px solid var(--line)}
 #list{overflow:auto;flex:1;user-select:text}
-.trk{display:grid;grid-template-columns:minmax(0,1fr) 230px 176px;gap:14px;align-items:center;padding:4px 14px;border-bottom:1px solid #26292a}
+.trk{display:grid;grid-template-columns:minmax(0,1fr) 230px 260px;gap:14px;align-items:center;padding:4px 14px;border-bottom:1px solid #26292a}
 .trk:hover{background:var(--panel)}
 .trk>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trk .row{justify-content:flex-end}
@@ -379,7 +379,7 @@ function role(name){ // last keyword wins, so "Drum Song (Vocals)" is a vocal
 function group(files){
   const byDir=new Map(),out=[];
   for(const f of files){if(!/\.(wav|mp3|flac|aiff?|m4a|ogg|opus|aac)$/i.test(f.name)||f.name.startsWith('._'))continue;const p=(f._path||f.webkitRelativePath||f.name).split('/');const dir=p.slice(0,-1).join('/');(byDir.get(dir)||byDir.set(dir,[]).get(dir)).push({f,...role(f.name)})}
-  const push=(name,items,key)=>{if(items.filter(x=>x.known).length>=3)items=items.filter(x=>x.known);const lanes=[[],[],[],[]];items.forEach(x=>lanes[x.r].push(x.f));out.push({name,lanes,key,n:lanes.filter(l=>l.length).length})};
+  const push=(name,items,key)=>{if(items.filter(x=>x.known).length>=3)items=items.filter(x=>x.known);const lanes=[[],[],[],[]];items.forEach(x=>lanes[x.r].push(x.f));out.push({name,lanes,key,n:lanes.filter(l=>l.length).length,song:items.length===1&&!items[0].known})};
   for(const[dir,items]of byDir){
     const last=dir.split('/').pop(),roles=new Set(items.map(x=>x.r));
     if(dir&&items.length>1&&items.length<=4&&roles.size===items.length&&items.every(x=>x.known)){push(last,items,dir);continue}
@@ -392,14 +392,26 @@ const DEMOS=[
  {name:'Demo: Night Bus',key:'demo1',n:4,demo:{bpm:122,sw:.12,k:[0,4,8,12],b:{2:0,3:0,6:12,10:0,11:3,14:7},m:[0,3,6,10],ml:2.4,v:{0:12,3:15,6:12,16:10,20:12,22:7},ch:[[45,48,52],[41,45,48],[48,52,55],[43,47,50]]}},
  {name:'Demo: Low Tide',key:'demo2',n:4,demo:{bpm:128,sw:0,k:[0,4,8,12,14],b:{0:0,3:0,6:0,8:12,11:0,14:10},m:[2,6,10,14],ml:1.6,v:{4:19,6:17,8:15,12:12,20:15,24:17},ch:[[45,48,52],[45,50,53],[41,45,48],[40,43,47]]}}];
 library=[...DEMOS];
-function addFiles(fs){const g=group(fs);if(!g.length)return toast('No audio files found there.');const have=new Set(g.map(x=>x.key));library=[...g,...library.filter(x=>!have.has(x.key))];draw();toast(g.length+(g.length===1?' item':' items')+' added')}
+// Copies of added music live in the browser's own database, so the library is there next time with no internet.
+const db=new Promise((ok,no)=>{const q=indexedDB.open('stem-decks',1);q.onupgradeneeded=()=>q.result.createObjectStore('tracks',{keyPath:'key'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const tx=async(mode,fn)=>{const t=(await db).transaction('tracks',mode),q=fn(t.objectStore('tracks'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
+async function keep(items){
+  navigator.storage?.persist?.().catch(()=>{});let n=0;
+  for(const t of items){try{const lanes=await Promise.all(t.lanes.map(l=>Promise.all(l.map(async f=>({name:f.name,data:await f.arrayBuffer()})))));await tx('readwrite',o=>o.put({...t,lanes}));t.saved=true;n++;if(n%5===0)draw()}
+    catch(e){console.warn(e);draw();toast(e?.name==='QuotaExceededError'?'Out of storage space. '+n+' of '+items.length+' saved for next time.':'Could not save '+t.name+' for next time.');if(e?.name==='QuotaExceededError')return}}
+  draw();toast(n+(n===1?' item':' items')+' saved on this computer');
+}
+async function forget(t){if(!confirm('Remove "'+t.name+'" from the Stem Decks library? Your original file is not touched.'))return;await tx('readwrite',o=>o.delete(t.key));library=library.filter(x=>x!==t);draw()}
+(async()=>{try{const keys=await tx('readonly',o=>o.getAllKeys());for(const k of keys){const m=await tx('readonly',o=>o.get(k));if(!library.some(x=>x.key===k))library.unshift({...m,saved:true,lanes:m.lanes.map(l=>l.map(f=>new File([f.data],f.name)))})}
+  library.sort((a,b)=>!!a.demo-!!b.demo||b.n-a.n||a.name.localeCompare(b.name));draw()}catch(e){console.warn(e);toast('Saved library could not be opened.')}})();
+function addFiles(fs){const g=group(fs);if(!g.length)return toast('No audio files found there.');const have=new Set(g.map(x=>x.key));library=[...g,...library.filter(x=>!have.has(x.key))];draw();toast(g.length+(g.length===1?' item':' items')+' added, saving a copy…');keep(g)}
 function draw(){
   const q=$('#find').value.toLowerCase(),L=$('#list');L.textContent='';const v=library.filter(t=>t.name.toLowerCase().includes(q));
   $('#count').textContent=library.length+' in library';
   for(const t of v){const r=document.createElement('div');r.className='trk';const nm=document.createElement('span');nm.textContent=t.name;nm.title=t.name;
-    const tg=document.createElement('span');tg.className='tags';STEMS.forEach((s,i)=>{if(t.demo||t.lanes[i].length){const x=document.createElement('span');x.textContent=s;x.style.color=COL[i];tg.append(x)}});
-    const b=document.createElement('span');b.className='row';AB.forEach((a,i)=>{const k=document.createElement('button');k.textContent=(t.n===1?'Add to ':'Load ')+a;k.onclick=()=>load(i,t);b.append(k)});r.append(nm,tg,b);L.append(r)}
-  if(library.length===DEMOS.length){const e=document.createElement('div');e.className='empty';e.textContent='Add a folder to use your own music. Stems are matched by file name (drums, bass, vocals, other). A complete set loads as one track. A single stem or loop drops into its own slot, so you can build a deck from separate samples.';L.append(e)}
+    const tg=document.createElement('span');tg.className='tags';if(t.song){tg.textContent='Full song'}else STEMS.forEach((s,i)=>{if(t.demo||t.lanes[i].length){const x=document.createElement('span');x.textContent=s;x.style.color=COL[i];tg.append(x)}});
+    const b=document.createElement('span');b.className='row';AB.forEach((a,i)=>{const k=document.createElement('button');k.textContent=(t.n===1&&!t.song?'Add to ':'Load ')+a;k.onclick=()=>load(i,t);b.append(k)});const x=document.createElement('button');x.textContent='Remove';x.hidden=!!t.demo;x.disabled=!t.saved;x.onclick=()=>forget(t);b.append(x);r.append(nm,tg,b);L.append(r)}
+  if(library.length===DEMOS.length){const e=document.createElement('div');e.className='empty';e.textContent='Add a folder to use your own music. Stems are matched by file name (drums, bass, vocals, other). A complete set loads as one track. A single stem or loop drops into its own slot, so you can build a deck from separate samples. Ordinary songs load as full tracks. Everything you add is saved on this computer for offline use.';L.append(e)}
 }
 $('#find').oninput=draw;$('#folder').onclick=()=>$('#fpick').click();$('#files').onclick=()=>$('#ppick').click();
 for(const id of['#fpick','#ppick'])$(id).onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
@@ -429,12 +441,12 @@ async function load(di,t){
   if(D.busy)return;if(t.n>1&&D.play)return toast('Deck '+AB[di]+' is playing. Stop it before loading a new track.');
   D.busy=true;D.status='Loading '+t.name;ui();
   try{
-    const sr=ctx.sampleRate,whole=t.n>1,got=[null,null,null,null];let raw;
+    const sr=ctx.sampleRate;let whole=t.n>1;const got=[null,null,null,null];let raw;
     if(t.demo)raw=(await job({demo:t.demo,sr})).T;
     for(let i=0;i<4;i++){
       if(!t.demo&&!t.lanes[i].length)continue;
       const[L,R]=t.demo?[raw[i],new Float32Array(raw[i])]:await decodeLane(t.lanes[i]);
-      const n=L.length;got[i]={n,...await job({L,R,sr},[L.buffer,R.buffer]),named:t.demo?0:nameBpm(t.lanes[i][0].name)||nameBpm(t.name)};
+      const n=L.length;if(t.song&&n>=LOOP*sr)whole=true;if(whole&&D.play)throw Error('Deck '+AB[di]+' is playing. Stop it before loading a new track.');got[i]={n,...await job({L,R,sr},[L.buffer,R.buffer]),named:t.demo?0:nameBpm(t.lanes[i][0].name)||nameBpm(t.name)};
     }
     if(whole&&D.play)throw Error('Deck '+AB[di]+' started playing, so nothing was loaded.');
     const have=got.filter(Boolean),ns=have.map(a=>a.n),same=Math.max(...ns)-Math.min(...ns)<sr*.25;
