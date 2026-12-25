@@ -49,17 +49,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 #inside{overflow-x:clip;background:var(--blush);color:var(--deep);padding:64px 16px}
 #inside[hidden]{display:none}
 .w{max-width:1000px;margin:auto}
-.note{max-width:620px;margin:0 auto 56px;font-size:19px;text-align:center}
-.note h2,.w>h2{font-size:36px;margin-bottom:16px;text-align:center}
+.w>h2{font-size:36px;margin-bottom:16px;text-align:center}
 .sign{font:700 28px "Playfair Display",Georgia,serif}
 .w>p{text-align:center;margin:0 0 28px}
 #v{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:26px 22px}
 </style>
 <main id="inside" hidden><div class="w">
-<div class="note"><h2 tabindex="-1" id="msg">This one's for you</h2>
-<p>Thank you for everything you do for us. You're always looking after everybody else, so this year your present is a bit of time that's all about you.</p>
-<p>There are five scratch cards below. Start with the big one.</p>
-<p class="sign">Love you, Mom. Mark x</p></div>
 <style>
 .stage{position:relative}
 .card{position:relative;max-width:620px;height:230px;margin:0 auto;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 0 0 6px #f58fb4}
@@ -73,10 +68,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .bit{position:absolute;left:50%;top:50%;font-size:24px;line-height:1;pointer-events:none;animation:pop 1.6s ease-out forwards}
 @keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 </style>
-<h2>Scratch here first</h2><p>Rub the gold off with your finger.</p>
+<h2 tabindex="-1" id="msg" style="outline:0">Scratch here first</h2><p>Rub the gold off with your finger.</p>
 <div id="first"></div>
 <h2>And there's more</h2><p>Four more to scratch.</p>
-<div id="v"></div></div></main>
+<div id="v"></div>
+<p class="sign" style="margin:48px 0 0">Love you, Mom. Mark x</p></div></main>
 <script>{
 const V=[["Lunch out, on me","You choose the place. I'm driving and I'm paying.","Scratch me too!"],
 ["A day out together","Anywhere you fancy. You pick it, I'll plan it.","And me!"],
