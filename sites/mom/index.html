@@ -140,7 +140,7 @@ P.forEach((_,i)=>$('page-'+(i+1)).hidden=i+1!==n);
 document.querySelectorAll('#menu a').forEach((a,i)=>i===n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 scrollTo(0,0);if(ev&&n)$('page-'+n).firstChild.focus({preventScroll:true})};
 addEventListener('hashchange',route);route();
-$('gift').onclick=()=>{const again=$('gift').classList.contains('open');$('gift').classList.add('open');$('hint').textContent='Tap to see your pressies';
+$('gift').onclick=()=>{const again=$('gift').classList.contains('open');$('gift').classList.add('open');$('hint').style.visibility='hidden';$('gift').setAttribute('aria-label','See your pressies');
 setTimeout(()=>{if(!$('top').hidden)location.hash='pressie-1'},again||calm?0:1700)};
 if(!calm)for(let i=0;i<26;i++){const f=document.createElement('i'),s=3+Math.random()*6;f.className='flake';f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*16}s`;$('top').append(f)}
 }</script>
