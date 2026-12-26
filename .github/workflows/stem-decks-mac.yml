@@ -1,0 +1,43 @@
+# Opens the Stem Decks Mac app on a real Mac and checks it starts, plays and passes Apple's signature check.
+name: Stem Decks Mac app
+on:
+  push:
+    paths: ['sites/stem-decks/**', '.github/workflows/stem-decks-mac.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: ~/.cargo/bin/rcodesign, key: rcodesign-0.29.0}
+      - run: command -v rcodesign || cargo install apple-codesign --version 0.29.0 --locked
+      - run: |
+          npm i --prefix "$RUNNER_TEMP" playwright && "$RUNNER_TEMP/node_modules/.bin/playwright" install --with-deps chromium
+          export NODE_PATH="$RUNNER_TEMP/node_modules"
+          bash sites/stem-decks/mac/build.sh arm64 "$RUNNER_TEMP/out" & bash sites/stem-decks/mac/build.sh x64 "$RUNNER_TEMP/out2" & wait
+          mkdir zips && mv "$RUNNER_TEMP"/out*/Stem-Decks-*.zip zips/
+      - uses: actions/upload-artifact@v4
+        with: {name: Stem-Decks, path: zips, retention-days: 30, compression-level: 0}
+  mac:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {include: [{os: macos-15, arch: arm64}, {os: macos-15-intel, arch: x64}]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: Stem-Decks}
+      - run: |
+          ditto -xk Stem-Decks-${{ matrix.arch }}.zip . && codesign --verify --deep --strict --verbose=2 "Stem Decks.app"
+          npm i --prefix "$RUNNER_TEMP" playwright-core
+          NODE_PATH="$RUNNER_TEMP/node_modules" node sites/stem-decks/mac/smoke.js "$PWD/Stem Decks.app/Contents/MacOS/Electron"
+          open "Stem Decks.app"; sleep 6; pgrep -fl "Stem Decks.app/Contents/MacOS"
+          screencapture -x screen.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'screens-${{ matrix.arch }}', path: '*.png'}

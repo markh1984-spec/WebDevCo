@@ -146,6 +146,14 @@ is that one file, so it can be copied to a laptop and opened offline in Chrome.
   stems on the computer itself, using the MIT-licensed SCNet model. The first
   split downloads 28 MB (Hugging Face and jsDelivr); after that it works offline.
 
+- **Auto mix**: plays the queue, then the visible list. Tempos within about 8%
+  are beat-matched over 8 bars; bigger jumps get an echo out and a clean start.
+- **Mac app** (`mac/`): the same page in an Electron shell, with the splitter
+  files built in and all network access blocked. `mac/build.sh arm64` (or `x64`
+  for Intel Macs) builds a zip. It's signed without an Apple developer account,
+  so macOS asks for approval in System Settings the first time it opens. Don't
+  commit the zips: they're about 135 MB.
+
 Stems are recognised by file name. A folder holding `drums`, `bass`, `vocals`
 and `other` loads as one track; anything else loads into a single stem slot.
 
