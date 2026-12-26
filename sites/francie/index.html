@@ -149,7 +149,7 @@ const HEARTS=`<svg class="hearts" viewBox="0 0 320 84" role="img" aria-label="He
 const P=[["10 hours of driving lessons","In my van. You bring the L plates.",['#ffd166','#f2b93b']],
 ["A clever language gadget","We'll pick the right one together.",['#8fd6d2','#6fc4bf']],
 ["A family photo shoot","All of us together, with a framed copy for you.",['#ff8a70','#f5735a']],
-["A flat white from Gail's in Barnes","On me, obviously.",['#e3c19c','#cfa67b']]].map(([h,p,golds])=>[`<h3>${h}</h3><span>${p}</span>`,golds,h]);
+["A Gail's feast in Barnes","A flat white, a chicken and tarragon pie, and a spinach and feta roll. On me, obviously.",['#e3c19c','#cfa67b'],"A Gail's feast in Barnes (flat white, chicken and tarragon pie, spinach and feta roll)"]].map(([h,p,golds,name=h])=>[`<h3>${h}</h3><span>${p}</span>`,golds,name]);
 P.forEach(([html,golds,name],i)=>{const n=i+1,e=document.createElement('section');e.className='page';e.id='page-'+n;e.hidden=true;
 e.innerHTML=`<h2 tabindex="-1">Pressie ${n}</h2><div></div><div class="go"><a class="back" href="#${i?'pressie-'+i:'home'}">Back</a>${n<P.length?`<a href="#pressie-${n+1}">Next pressie</a>`:'<a href="#home">Home</a>'}</div>${HEARTS}`;
 $('pages').append(e);make(e.children[1],html,golds,!i,name,n)});
