@@ -187,7 +187,7 @@ $('menu').style.visibility='hidden';g.classList.add('open');h.textContent='I bou
 if(!calm){box.animate([{transform:'scale(1.14,.8)'},{transform:'scale(.94,1.1)',offset:.3},{transform:'scale(1)'}],{duration:500,easing:'ease-out'});
 $('lid').animate([{transform:'none',opacity:1},{transform:'translate(60px,-150px) rotate(50deg)',opacity:1,offset:.5},{transform:'translate(150px,-120px) rotate(130deg)',opacity:0}],{duration:900,easing:'ease-out'});
 h.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:350,easing:'ease-out'})}
-await wait(2500);
+await wait(5000);
 const o=document.createElement('section'),px=R.left+R.width/2,py=R.top+R.height/2;o.id='reveal';
 o.innerHTML='<div id="rays" style="left:50%;top:50%;opacity:.5"></div><h2>Only joking!</h2><svg viewBox="110 110 180 185" aria-hidden="true"><path d="M200 285C90 215 110 125 165 125c20 0 32 14 35 26 3-12 15-26 35-26 55 0 75 90-35 160z" fill="#ffd166"/></svg><a href="#pressie-1">See your pressies</a>';
 document.body.append(o);g.classList.add('done');saved.opened=1;save();const link=o.querySelector('a');link.focus({preventScroll:true});
