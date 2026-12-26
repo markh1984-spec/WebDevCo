@@ -20,5 +20,11 @@ mv "$W/LICENSE" "$R/ELECTRON-LICENSE.txt"; mv "$W/LICENSES.chromium.html" "$R/"
 node "$HERE/icon.js" "$HERE/icon.svg" "$R/electron.icns"
 python3 "$HERE/plist.py" "$APP"
 rcodesign sign "$APP" > "$W/sign.log" 2>&1 || { tail -20 "$W/sign.log"; exit 1; }
+python3 - "$APP/Contents" <<'P'
+import os, plistlib, sys
+c = sys.argv[1]; f = plistlib.load(open(c + '/_CodeSignature/CodeResources', 'rb'))['files2']
+gone = [n for n in os.listdir(c + '/Frameworks') if 'cdhash' not in f.get('Frameworks/' + n, {})]
+if gone: sys.exit('Not covered by the signature: ' + ', '.join(gone))
+P
 rm -f "$OUT/Stem-Decks-$ARCH.zip"; (cd "$W" && zip -qry9 "$OUT/Stem-Decks-$ARCH.zip" "Stem Decks.app")
 ls -l "$OUT/Stem-Decks-$ARCH.zip"
