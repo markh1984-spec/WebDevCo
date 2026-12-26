@@ -27,6 +27,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 #menu{position:sticky;top:0;z-index:5;height:56px;background:var(--deep);display:flex;justify-content:center;align-items:center;gap:6px;padding:0 8px}
 #menu a{color:var(--blush);text-decoration:none;font-weight:700;height:44px;min-width:44px;padding:0 16px;border-radius:99px;display:flex;align-items:center;justify-content:center;white-space:pre}
 #menu a[aria-current]{background:var(--rose);color:var(--deep)}
+/* The menu would spoil the joke, so it stays hidden until the box has been opened */
+body:not(.seen) #menu{visibility:hidden}
 @media(max-width:600px){#menu a{padding:0 12px}#menu span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 </style>
 <nav id="menu" aria-label="Pressies"><a href="#home">Home</a><a href="#pressie-1"><span>Pressie </span>1</a><a href="#pressie-2"><span>Pressie </span>2</a><a href="#pressie-3"><span>Pressie </span>3</a><a href="#pressie-4"><span>Pressie </span>4</a></nav>
@@ -156,7 +158,7 @@ $('pages').append(e);make(e.children[1],html,golds,!i,name,n)});
 // Each pressie has its own address; moving between them keeps what has been scratched
 const TITLE=document.querySelector('h1').textContent;
 const route=ev=>{if(location.hash==='#start-again'){wipe();location.reload();return}
-const n=+(location.hash.match(/^#pressie-([1-4])$/)||[])[1]||0;$('top').hidden=!!n;if(n){document.querySelector('h1').textContent=TITLE;$('reveal')?.remove();$('menu').style.visibility=''}
+const n=+(location.hash.match(/^#pressie-([1-4])$/)||[])[1]||0;$('top').hidden=!!n;if(n||saved.opened)document.body.classList.add('seen');if(n){document.querySelector('h1').textContent=TITLE;$('reveal')?.remove();$('menu').style.visibility=''}
 P.forEach((_,i)=>$('page-'+(i+1)).hidden=i+1!==n);
 document.querySelectorAll('#menu a').forEach((a,i)=>i===n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 scrollTo(0,0);if(ev&&n)$('page-'+n).firstChild.focus({preventScroll:true})};
@@ -188,7 +190,7 @@ h.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}
 await wait(2500);
 const o=document.createElement('section'),px=R.left+R.width/2,py=R.top+R.height/2;o.id='reveal';
 o.innerHTML='<div id="rays" style="left:50%;top:50%;opacity:.5"></div><h2>Only joking!</h2><svg viewBox="110 110 180 185" aria-hidden="true"><path d="M200 285C90 215 110 125 165 125c20 0 32 14 35 26 3-12 15-26 35-26 55 0 75 90-35 160z" fill="#ffd166"/></svg><a href="#pressie-1">See your pressies</a>';
-document.body.append(o);g.classList.add('done');const link=o.querySelector('a');link.focus({preventScroll:true});
+document.body.append(o);g.classList.add('done');saved.opened=1;save();const link=o.querySelector('a');link.focus({preventScroll:true});
 if(!calm){o.animate([{clipPath:`circle(0px at ${px}px ${py}px)`},{clipPath:`circle(${Math.hypot(innerWidth,innerHeight)}px at ${px}px ${py}px)`}],{duration:600,easing:'ease-in'});
 const pop=[{transform:'scale(0)'},{transform:'scale(1.25)',offset:.55},{transform:'scale(.94)',offset:.8},{transform:'scale(1)'}];
 o.children[1].animate(pop,{duration:600,delay:350,fill:'backwards',easing:'ease-out'});o.children[2].animate(pop,{duration:600,delay:600,fill:'backwards',easing:'ease-out'});
