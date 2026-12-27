@@ -148,8 +148,14 @@ is that one file, so it can be copied to a laptop and opened offline in Chrome.
 
 - **Auto mix**: plays the queue, then the visible list. Tempos within about 8%
   are beat-matched over 8 bars; bigger jumps get an echo out and a clean start.
+- **Karaoke mode**: a singer queue on deck A with the vocal stem turned down and
+  a second window of timed lyrics for the TV. Adding a singer splits the song
+  and looks up lyrics at lrclib.net (only the title and artist are sent). Both
+  are saved with the song, so each is only made once. Missing lyrics can be
+  pasted and timed by tapping. Check licensing before showing lyrics at paid
+  events: LRCLIB doesn't grant rights to the words.
 - **Mac app** (`mac/`): the same page in an Electron shell, with the splitter
-  files built in and all network access blocked. `mac/build.sh arm64` (or `x64`
+  files built in and all network access blocked except the lyrics search. `mac/build.sh arm64` (or `x64`
   for Intel Macs) builds a zip. It's signed without an Apple developer account,
   so macOS asks for approval in System Settings the first time it opens. Don't
   commit the zips: they're about 135 MB.
