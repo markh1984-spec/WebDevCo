@@ -1,0 +1,8 @@
+{
+  "name": "photo-sender-pc",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node collector.js", "test": "node --test" },
+  "dependencies": { "@vercel/blob": "^3.0.1", "heic-convert": "^2.1.0", "sharp": "^0.35.6" }
+}

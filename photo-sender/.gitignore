@@ -1,0 +1,6 @@
+node_modules/
+web/public/app.js
+pc/config.json
+pc/*.log
+.vercel/
+.env*

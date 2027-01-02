@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Photos">
+<meta name="theme-color" content="#14213d">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Send photos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Send photos</h1>
+
+  <form id="login" hidden>
+    <label for="key">Your photo key</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button class="main">Save</button>
+    <p>You only need to do this once.</p>
+  </form>
+
+  <section id="pick" hidden>
+    <label class="main button" for="files">Choose photos</label>
+    <input id="files" type="file" multiple accept="image/heic,image/heif,image/jpeg,image/png,image/webp">
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="groups"></section>
+  <button id="send" class="main" hidden></button>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
