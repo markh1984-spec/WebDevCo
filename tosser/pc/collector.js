@@ -9,6 +9,8 @@ import { cleanJpeg, fileNameFor, folderFor, saveAtomically, sha256 } from './fil
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LOG = path.join(HERE, 'collector.log');
 const ABANDONED_MS = 3 * 86400000;
+const WAIT_MS = 3 * 60000; // a stalled connection must not stall the loop
+const limit = () => AbortSignal.timeout(WAIT_MS);
 const ID = /^inbox\/([0-9a-f-]{36})\.json$/;
 
 async function log(line) {
@@ -21,7 +23,7 @@ async function log(line) {
 }
 
 async function download(store, token, pathname) {
-  const r = await store.get(pathname, { access: 'private', token, useCache: false });
+  const r = await store.get(pathname, { access: 'private', token, useCache: false, abortSignal: limit() });
   if (!r?.stream) throw new Error('not there yet');
   return Buffer.from(await new Response(r.stream).arrayBuffer());
 }
@@ -32,7 +34,7 @@ export async function collectOnce(config, store = blob, say = log) {
   const waiting = [];
   let cursor;
   do {
-    const page = await store.list({ prefix: 'inbox/', token, cursor });
+    const page = await store.list({ prefix: 'inbox/', token, cursor, abortSignal: limit() });
     waiting.push(...page.blobs);
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
@@ -60,7 +62,7 @@ export async function collectOnce(config, store = blob, say = log) {
       }
       await saveAtomically(target, data);
       if (sha256(await readFile(target)) !== sha256(data)) throw new Error('did not save correctly');
-      await store.del([photo, b.pathname], { token });
+      await store.del([photo, b.pathname], { token, abortSignal: limit() });
       filed += 1;
     } catch (err) {
       await say(`Will retry ${id}: ${err.message}`);
@@ -70,7 +72,7 @@ export async function collectOnce(config, store = blob, say = log) {
   const noted = new Set(waiting.map((b) => ID.exec(b.pathname)?.[1]).filter(Boolean));
   const abandoned = waiting.filter((b) => b.pathname.endsWith('.photo')
     && !noted.has(b.pathname.slice(6, -6)) && Date.now() - new Date(b.uploadedAt) > ABANDONED_MS);
-  if (abandoned.length) await store.del(abandoned.map((b) => b.pathname), { token });
+  if (abandoned.length) await store.del(abandoned.map((b) => b.pathname), { token, abortSignal: limit() });
   if (filed) await say(`Filed ${filed} photo${filed === 1 ? '' : 's'}`);
   return filed;
 }
