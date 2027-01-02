@@ -12,7 +12,23 @@ let groups = [];  // { choice, sure, why, photos }
 let events = [];
 let sending = false;
 
+const ago = (ms) => {
+  if (!ms) return 'not set up yet';
+  const h = Math.floor((Date.now() - ms) / 3600000);
+  return h < 1 ? 'working' : h < 48 ? `last seen ${h} hour${h === 1 ? '' : 's'} ago` : `last seen ${Math.floor(h / 24)} days ago`;
+};
+
+async function showHealth() {
+  try {
+    const r = await fetch('/api/status', { headers: { 'x-photo-key': key } });
+    if (!r.ok) return;
+    const { seen } = await r.json();
+    $('health').textContent = `MacBook: ${ago(seen.mac)}. Mini PC: ${ago(seen.pc)}.`;
+  } catch { /* only a nicety */ }
+}
+
 function showStart() {
+  if (key) showHealth();
   if (key) localStorage.setItem('photoKey', key);
   $('login').hidden = Boolean(key);
   $('pick').hidden = !key;
@@ -128,8 +144,11 @@ async function sendOne(p, event) {
     event: event ? { place: event.place, date: event.date, group: event.group, publishable: event.publishable } : null,
   };
   await upload(`inbox/${id}.photo`, p.file, { ...options, contentType: p.file.type || 'image/jpeg' });
-  // The note goes last: the mini PC only collects photos whose note has arrived.
   await upload(`inbox/${id}.json`, new Blob([JSON.stringify(details)], { type: 'application/json' }), { ...options, contentType: 'application/json' });
+  // If this last step fails the photo is still safe: the morning tidy-up files it.
+  await fetch('/api/file', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-photo-key': key }, body: JSON.stringify({ id }),
+  }).catch(() => {});
 }
 
 $('send').addEventListener('click', async () => {
@@ -157,7 +176,7 @@ $('send').addEventListener('click', async () => {
     groups = [];
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     photos = [];
-    say(`${plural(done)} tossed. The mini PC will collect them.`);
+    say(`${plural(done)} tossed.`);
   } else say(`${done} of ${total} tossed. Tap the button to try the rest again.`);
   draw();
 });

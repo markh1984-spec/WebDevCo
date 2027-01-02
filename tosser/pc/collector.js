@@ -1,98 +1,75 @@
-// Runs on the mini PC. Once a minute: fetch new photos, check them, file them,
-// and only then delete the online copy.
-import { appendFile, readFile, rename, stat } from 'node:fs/promises';
+// Runs on the mini PC. Every 10 minutes: copy down any photo it doesn't have.
+// It never deletes anything, here or online, and needs nothing but Node.js.
+import { createHash } from 'node:crypto';
+import { appendFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as blob from '@vercel/blob';
-import { cleanJpeg, fileNameFor, folderFor, saveAtomically, sha256 } from './filing.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LOG = path.join(HERE, 'collector.log');
-const ABANDONED_MS = 3 * 86400000;
-const WAIT_MS = 3 * 60000; // a stalled connection must not stall the loop
-const limit = () => AbortSignal.timeout(WAIT_MS);
-const ID = /^inbox\/([0-9a-f-]{36})\.json$/;
+const EVERY_MS = 10 * 60000;
+const SAFE = /^(Ready|Private|Unsorted)(\/[^<>:"\\|?*\u0000-\u001f/]+){1,3}\/[\w-]+_([0-9a-f]{12})\.jpg$/;
 
 async function log(line) {
   const text = `${new Date().toISOString()} ${line}`;
   console.log(text);
   try {
-    if ((await stat(LOG).catch(() => null))?.size > 1e6) await rename(LOG, `${LOG.slice(0, -4)}.old.log`);
+    if ((await stat(LOG).catch(() => null))?.size > 1e6) await rename(LOG, `${LOG}.old`);
     await appendFile(LOG, `${text}\n`);
   } catch { /* a full disk must not stop the loop */ }
 }
 
-async function download(store, token, pathname) {
-  const r = await store.get(pathname, { access: 'private', token, useCache: false, abortSignal: limit() });
-  if (!r?.stream) throw new Error('not there yet');
-  return Buffer.from(await new Response(r.stream).arrayBuffer());
-}
+/** The file's name ends in its own fingerprint, so a bad copy can't pass. */
+const intact = (bytes, print) => createHash('sha256').update(bytes).digest('hex').startsWith(print);
 
-/** One pass over everything waiting. Returns how many photos were filed. */
-export async function collectOnce(config, store = blob, say = log) {
-  const token = config.blobToken;
-  const waiting = [];
-  let cursor;
-  do {
-    const page = await store.list({ prefix: 'inbox/', token, cursor, abortSignal: limit() });
-    waiting.push(...page.blobs);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-
-  let filed = 0;
-  for (const b of waiting) {
-    const id = ID.exec(b.pathname)?.[1];
-    if (!id) continue;
-    const photo = `inbox/${id}.photo`;
+export async function backUpOnce(config, say = log) {
+  const ask = async (route, options = {}) => {
+    const r = await fetch(new URL(route, config.url), {
+      ...options, headers: { 'x-photo-key': config.key, ...options.headers }, signal: AbortSignal.timeout(180000),
+    });
+    if (!r.ok) throw new Error(r.status === 401 ? 'the key was not accepted' : `Tosser answered ${r.status}`);
+    return r;
+  };
+  const { photos } = await (await ask('/api/backup')).json();
+  let copied = 0;
+  let failed = 0;
+  for (const { path: name, size } of photos) {
+    const print = SAFE.exec(name)?.[3];
+    if (!print || name.split('/').includes('..')) { failed += 1; continue; }
+    const target = path.join(config.folder, ...name.split('/'));
+    if ((await stat(target).catch(() => null))?.size === size) continue;
     try {
-      const details = JSON.parse((await download(store, token, b.pathname)).toString('utf8'));
-      const raw = await download(store, token, photo);
-      if (raw.length !== details.size || sha256(raw) !== details.sha256) throw new Error('did not arrive intact');
-
-      let target;
-      let data;
-      try {
-        data = await cleanJpeg(raw);
-        target = path.join(config.folder, folderFor(details), fileNameFor(details));
-      } catch (err) {
-        // Keep the untouched original rather than lose it.
-        data = raw;
-        target = path.join(config.folder, 'Could not convert', `${fileNameFor(details)}.original`);
-        await say(`Could not convert a photo: ${err.message}`);
-      }
-      await saveAtomically(target, data);
-      if (sha256(await readFile(target)) !== sha256(data)) throw new Error('did not save correctly');
-      await store.del([photo, b.pathname], { token, abortSignal: limit() });
-      filed += 1;
+      const bytes = Buffer.from(await (await ask(`/api/backup?path=${encodeURIComponent(name)}`)).arrayBuffer());
+      if (!intact(bytes, print)) throw new Error('did not arrive intact');
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(`${target}.part`, bytes);
+      if (!intact(await readFile(`${target}.part`), print)) throw new Error('did not save correctly');
+      await rename(`${target}.part`, target);
+      copied += 1;
     } catch (err) {
-      await say(`Will retry ${id}: ${err.message}`);
+      failed += 1;
+      await say(`Will try again: ${name}: ${err.message}`);
     }
   }
-  // Half-sent uploads (phone lost signal): the phone never marked these as sent.
-  const noted = new Set(waiting.map((b) => ID.exec(b.pathname)?.[1]).filter(Boolean));
-  const abandoned = waiting.filter((b) => b.pathname.endsWith('.photo')
-    && !noted.has(b.pathname.slice(6, -6)) && Date.now() - new Date(b.uploadedAt) > ABANDONED_MS);
-  if (abandoned.length) await store.del(abandoned.map((b) => b.pathname), { token, abortSignal: limit() });
-  if (filed) await say(`Filed ${filed} photo${filed === 1 ? '' : 's'}`);
-  return filed;
+  if (copied) await say(`Copied ${copied} photo${copied === 1 ? '' : 's'}`);
+  // Only a run where everything is safely here counts as "I'm fine".
+  if (!failed) await ask('/api/status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"from":"pc"}' });
+  return { copied, failed };
 }
 
 async function main() {
-  const text = await readFile(path.join(HERE, 'config.json'), 'utf8');
-  const config = JSON.parse(text.replace(/^\uFEFF/, ''));
-  if (!config.blobToken || !config.folder) throw new Error('config.json needs blobToken and folder');
-  await log(`Started. Filing into ${config.folder}`);
-  if (config.autoPublish) await log('autoPublish is on, but nothing is published: there is no child check yet');
+  const config = JSON.parse((await readFile(path.join(HERE, 'config.json'), 'utf8')).replace(/^\uFEFF/, ''));
   const once = process.argv.includes('--once');
+  await log(`Started. Backing up to ${config.folder}`);
   let lastError = '';
   for (;;) {
-    try { await collectOnce(config); lastError = ''; } catch (err) {
+    try { await backUpOnce(config); lastError = ''; } catch (err) {
       if (once) throw err;
-      if (err.message !== lastError) await log(`Cannot reach the photo store: ${err.message}`);
+      if (err.message !== lastError) await log(`Will try again: ${err.message}`);
       lastError = err.message;
     }
     if (once) return;
-    await new Promise((r) => setTimeout(r, 60000));
+    await new Promise((r) => setTimeout(r, EVERY_MS));
   }
 }
 

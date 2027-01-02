@@ -2,8 +2,8 @@
 import { londonToMs, londonDate } from './diary.js';
 
 const MIN = 60000;
-const BEFORE = 90 * MIN; // setting up
-const AFTER = 60 * MIN;  // packing down
+export const BEFORE = 90 * MIN; // setting up
+export const AFTER = 60 * MIN;  // packing down
 const NEAR_KM = 1;
 const FAR_KM = 5;
 

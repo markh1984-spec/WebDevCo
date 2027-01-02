@@ -1,51 +1,38 @@
-// GET  -> "yes" or "no": is this photo wanted? Nothing but its time and name is sent.
-// POST -> the photo itself, checked again, then left for the mini PC.
-import { createHash, randomUUID } from 'node:crypto';
-import { head, put, BlobNotFoundError } from '@vercel/blob';
-import { requestOk } from '../lib/auth.js';
-import { autoEvent, markerFor, readTaken } from '../lib/auto.js';
-import { photoDetails } from '../src/details.js';
+// GET  ?days=30 -> when the listed events were, so the Mac can choose photos itself.
+// POST -> one photo from one of them, checked again here, cleaned and kept.
+import { requestOk, json } from '../lib/auth.js';
+import { autoEvent, markerFor, takenAt, windows } from '../lib/auto.js';
+import { exists, keep, write } from '../lib/store.js';
 
-const text = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain' } });
-
-async function seen(marker) {
-  try { await head(marker); return true; } catch (err) {
-    if (err instanceof BlobNotFoundError) return false;
-    throw err;
+export async function GET(request) {
+  if (!requestOk(request)) return json({ error: 'Wrong key' }, 401);
+  const days = Math.min(Math.max(Number(new URL(request.url).searchParams.get('days')) || 30, 1), 90);
+  try { return json({ windows: await windows(days) }); } catch (err) {
+    console.error('windows failed:', err.message);
+    return json({ error: 'Could not read the diary' }, 502);
   }
 }
 
-async function handle(request, work) {
-  if (!requestOk(request)) return text('wrong key', 401);
-  const when = readTaken(request.headers.get('x-taken'));
-  if (!when) return text('bad date', 400);
-  try { return await work(when, markerFor(when.taken, request.headers.get('x-name') || '')); } catch (err) {
+export async function POST(request) {
+  if (!requestOk(request)) return json({ error: 'Wrong key' }, 401);
+  const h = request.headers;
+  const ms = Number(h.get('x-taken-ms') || NaN);
+  const ref = h.get('x-ref');
+  if (!Number.isFinite(ms) || !ref) return json({ error: 'Bad request' }, 400);
+  const [lat, lon] = (h.get('x-gps') || '').split(',').map(Number);
+  const gps = h.get('x-gps') && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  try {
+    const marker = markerFor(ref);
+    if (await exists(marker)) return json({ result: 'already' });
+    const event = await autoEvent(ms, gps);
+    if (!event) return json({ result: 'no' });
+    const raw = Buffer.from(await request.arrayBuffer());
+    if (raw[0] !== 0xff || raw[1] !== 0xd8) return json({ error: 'Not a photo' }, 415);
+    await keep(raw, { event, taken: takenAt(ms) });
+    await write(marker, '1', 'text/plain');
+    return json({ result: 'kept' });
+  } catch (err) {
     console.error('auto failed:', err.message);
-    return text('error', 502);
+    return json({ error: 'Could not keep that photo' }, 502);
   }
 }
-
-export const GET = (request) => handle(request, async (when, marker) =>
-  text(await autoEvent(when) && !await seen(marker) ? 'yes' : 'no'));
-
-export const POST = (request) => handle(request, async (when, marker) => {
-  const bytes = Buffer.from(await request.arrayBuffer());
-  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
-  const heic = bytes.toString('latin1', 4, 8) === 'ftyp';
-  if (!jpeg && !heic) return text('not a photo', 415);
-  // Location, when the photo carries it, weeds out the ones taken back at home.
-  const { gps } = await photoDetails(new Uint8Array(bytes));
-  const event = await autoEvent({ ...when, gps });
-  if (!event) return text('no');
-  if (await seen(marker)) return text('already sent');
-
-  const id = randomUUID();
-  const options = { access: 'private', addRandomSuffix: false };
-  await put(`inbox/${id}.photo`, bytes, { ...options, contentType: jpeg ? 'image/jpeg' : 'image/heic' });
-  await put(`inbox/${id}.json`, JSON.stringify({
-    version: 1, id, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length, taken: when.taken,
-    event: { place: event.place, date: event.date, group: event.group, publishable: true },
-  }), { ...options, contentType: 'application/json' });
-  await put(marker, '1', { ...options, allowOverwrite: true, contentType: 'text/plain' });
-  return text('sent');
-});

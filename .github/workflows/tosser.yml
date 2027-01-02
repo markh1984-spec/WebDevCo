@@ -1,0 +1,89 @@
+name: Tosser installers
+on:
+  push:
+    paths: ['tosser/**', '.github/workflows/tosser.yml']
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm test && npm run build
+        working-directory: tosser/web
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install, then check it runs by itself
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:WINDOWS = "$env:RUNNER_TEMP\w.json"; '[]' | Set-Content $env:WINDOWS
+          $out = "$env:RUNNER_TEMP\seen.log"
+          Start-Process node -ArgumentList 'tosser/ci/pretend-tosser.mjs', $out -WindowStyle Hidden
+          Start-Sleep 3
+          $a = @{ Key = 'pretend-key-for-tests'; Url = 'http://127.0.0.1:8123'; From = "$PWD\tosser\pc" }
+          & .\tosser\pc\install.ps1 @a
+          $photos = @(Get-ChildItem 'C:\Tosser Photos' -Recurse -File)
+          if ($photos.Count -ne 1) { throw "expected 1 photo, found $($photos.Count)" }
+          Write-Host "Filed: $($photos[0].FullName)"
+          # The background task, not the installer, must be able to put it back.
+          Remove-Item $photos[0].FullName
+          Stop-ScheduledTask -TaskName Tosser; Start-ScheduledTask -TaskName Tosser
+          Start-Sleep 15
+          if (-not (Test-Path $photos[0].FullName)) { Get-Content C:\ProgramData\Tosser\collector.log; throw 'the background task did not restore it' }
+          Write-Host 'Background task restored it'
+          & .\tosser\pc\install.ps1 -Url 'http://127.0.0.1:8123' -From "$PWD\tosser\pc"
+          Write-Host 'Second install kept the key'
+          $a.Key = 'wrong'; $failed = $false
+          try { & .\tosser\pc\install.ps1 @a } catch { $failed = $true; Write-Host "Wrong key: $_" }
+          if (-not $failed) { throw 'a wrong key was accepted' }
+          Get-Content C:\ProgramData\Tosser\collector.log
+          exit 0
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow photo access, as the person would by clicking Allow
+        run: |
+          sw_vers
+          for client in uk.tosser.mac uk.tosser.seed; do
+            sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" \
+              "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES('kTCCServicePhotos','$client',0,2,3,2,'UNUSED',0);"
+          done
+      - name: Plant test photos
+        run: |
+          S="$RUNNER_TEMP/Seed.app/Contents"; mkdir -p "$S/MacOS"
+          swiftc tosser/ci/seed.swift -o "$S/MacOS/Seed"
+          plutil -create xml1 "$S/Info.plist"
+          plutil -insert CFBundleIdentifier -string uk.tosser.seed "$S/Info.plist"
+          plutil -insert CFBundleExecutable -string Seed "$S/Info.plist"
+          plutil -insert CFBundlePackageType -string APPL "$S/Info.plist"
+          plutil -insert NSPhotoLibraryUsageDescription -string Test "$S/Info.plist"
+          codesign --force --sign - "$RUNNER_TEMP/Seed.app"
+          open -W -n --stdout "$RUNNER_TEMP/seed.log" --stderr "$RUNNER_TEMP/seed.log" "$RUNNER_TEMP/Seed.app" --args "$RUNNER_TEMP/event.txt" || true
+          cat "$RUNNER_TEMP/seed.log"; test -s "$RUNNER_TEMP/event.txt"
+      - name: Install, then check what was sent
+        env: { TOSSER_KEY: pretend-key-for-tests, TOSSER_URL: 'http://127.0.0.1:8123', TOSSER_WAIT: '180' }
+        run: |
+          E=$(cat "$RUNNER_TEMP/event.txt"); export WINDOWS="$RUNNER_TEMP/w.json"; SEEN="$RUNNER_TEMP/seen.log"
+          echo "[{\"from\":$((E-3600000)),\"to\":$((E+3600000)),\"lat\":51.43,\"lon\":0.37}]" > "$WINDOWS"
+          nohup node tosser/ci/pretend-tosser.mjs "$SEEN" >/dev/null 2>&1 &
+          sleep 2
+          TOSSER_FROM="$PWD/tosser/mac" bash tosser/mac/install.sh
+          cat "$SEEN"
+          test "$(grep -c '"photo"' "$SEEN")" = 1
+          grep -q "\"jpeg\":true,\"taken\":$E" "$SEEN"
+          grep -q '"checkin":"mac"' "$SEEN"
+          echo "--- second run, as macOS would an hour later"
+          env -u TOSSER_KEY TOSSER_FROM="$PWD/tosser/mac" bash tosser/mac/install.sh
+          test "$(grep -c '"photo"' "$SEEN")" = 1
+      - name: What the Mac logged
+        if: always()
+        run: cat "$HOME/Library/Application Support/Tosser/tosser.log" || true
