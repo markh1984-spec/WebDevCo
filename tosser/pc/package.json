@@ -1,5 +1,5 @@
 {
-  "name": "photo-sender-pc",
+  "name": "tosser-pc",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },

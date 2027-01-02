@@ -1,4 +1,6 @@
-# Photo Sender
+# Tosser
+
+Just toss your photos in.
 
 Gets chosen photos from an iPhone to the mini PC, filed by diary event.
 
@@ -32,7 +34,7 @@ only ever suggested. Days marked AWAY never match.
 
 ### 1. Vercel
 
-1. New project from this repo, **Root Directory** `photo-sender/web`.
+1. New project from this repo, **Root Directory** `tosser/web`.
 2. **Storage -> Create -> Blob**, access **Private**, and connect it to the project
    with a read-write token. That adds `BLOB_READ_WRITE_TOKEN`.
 3. Add these under **Settings -> Environment Variables**, then redeploy:
@@ -43,6 +45,10 @@ only ever suggested. Days marked AWAY never match.
 | `CALENDAR_URLS` | Google Calendar -> Settings -> your calendar -> **Secret address in iCal format**. Several can be separated by spaces |
 | `PUBLIC_EVENTS` | Optional, e.g. `[{"match":"Venue Name","group":"Club nights"}]` |
 
+Live at https://tosser-lime.vercel.app (Vercel project `tosser`, store
+`tosser-photos`). It is deployed from the command line, not from git, so after a
+change run `vercel deploy --prod` in `web`.
+
 The phone page must be reachable without a Vercel login, so use the production
 address. Every request still needs the key.
 
@@ -52,7 +58,7 @@ Copy the `pc` folder over and double-click **Install.cmd**. Paste the
 `BLOB_READ_WRITE_TOKEN` when asked. It installs Node.js if needed and runs in
 the background from start-up. Running it again updates it.
 
-Program, settings and log: `C:\ProgramData\PhotoSender`.
+Program, settings and log: `C:\ProgramData\Tosser`.
 
 ### 3. iPhone
 

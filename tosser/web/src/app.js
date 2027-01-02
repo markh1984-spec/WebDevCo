@@ -114,7 +114,7 @@ function draw() {
   const left = groups.flatMap((g) => g.photos).filter((p) => !p.sent).length;
   $('send').hidden = !left;
   $('send').disabled = sending;
-  if (!sending) $('send').textContent = `Send ${plural(left)}`;
+  if (!sending) $('send').textContent = `Toss ${plural(left)}`;
 }
 
 const sha256 = async (file) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))]
@@ -139,7 +139,7 @@ $('send').addEventListener('click', async () => {
     .map((p) => ({ p, event: events.find((e) => e.id === g.choice) })));
   let done = 0;
   const total = queue.length;
-  $('send').textContent = `Sending 0 of ${total}…`;
+  $('send').textContent = `Tossing 0 of ${total}…`;
   say('Keep this page open until it finishes.');
   const worker = async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
@@ -148,7 +148,7 @@ $('send').addEventListener('click', async () => {
           await new Promise((r) => setTimeout(r, attempt * 1500));
         }
       }
-      $('send').textContent = `Sending ${done} of ${total}…`;
+      $('send').textContent = `Tossing ${done} of ${total}…`;
     }
   };
   await Promise.all([worker(), worker()]);
@@ -157,8 +157,8 @@ $('send').addEventListener('click', async () => {
     groups = [];
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     photos = [];
-    say(`Sent ${plural(done)}. The mini PC will collect them.`);
-  } else say(`Sent ${done} of ${total}. Tap Send to try the rest again.`);
+    say(`${plural(done)} tossed. The mini PC will collect them.`);
+  } else say(`${done} of ${total} tossed. Tap the button to try the rest again.`);
   draw();
 });
 

@@ -1,8 +1,8 @@
 # Sets up the photo collector on the mini PC. Safe to run again.
 # Started by "Install.cmd", which asks Windows for administrator rights.
 $ErrorActionPreference = 'Stop'
-$app = Join-Path $env:ProgramData 'PhotoSender'
-$task = 'Photo Sender'
+$app = Join-Path $env:ProgramData 'Tosser'
+$task = 'Tosser'
 
 function Find-Node {
   $n = Get-Command node.exe -ErrorAction SilentlyContinue
@@ -66,7 +66,7 @@ try {
     -Principal $principal -Settings $settings -Force | Out-Null
   Start-ScheduledTask -TaskName $task
   Write-Host ''
-  Write-Host 'Done. Photos will appear within a minute or so of sending them.' -ForegroundColor Green
+  Write-Host 'Done. Photos will appear within a minute or so of tossing them.' -ForegroundColor Green
 } catch {
   Write-Host ''
   Write-Host "Not finished: $_" -ForegroundColor Red

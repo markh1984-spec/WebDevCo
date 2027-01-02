@@ -1,5 +1,5 @@
 {
-  "name": "photo-sender-web",
+  "name": "tosser-web",
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },
